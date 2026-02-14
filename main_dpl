@@ -1,0 +1,68 @@
+set elements, Grfcon;
+object el, first, Grf;
+int num, size_vec, result, result1, result2, i;
+double X_val, Y_val, X, Y, error_x, error_y;
+string name;
+
+elements = Diagram.GetChildren(1, '*.IntGrf');
+for (el = elements.First(); el; el = elements.Next()){
+  
+  Grfcon = el.GetChildren(1, '*.IntGrfcon');
+
+  name = el:sSymNam;
+  result = mbscmp('d_lin', name);
+  result1 = mbscmp('d_pvsys', name);
+  result2 = mbscmp('d_couple', name);
+  
+  X_val = el:rCenterX;
+  Y_val = el:rCenterY;
+  el:rCenterX = X_val*scale;
+  el:rCenterY = Y_val*scale;
+  
+  if ({result=0}.or.{result1=0}.or.{result2=0}){
+    for (Grf = Grfcon.First(); Grf; Grf = Grfcon.Next()){
+      Grf.GetSize('rX', num);
+      for (i=0; i<num; i=i+1){
+        Grf.GetVal(X,'rX',i);
+        Grf.GetVal(Y,'rY',i);
+        if ({X <> -1.0}.and.{Y <> -1.0}){
+          Grf.SetVal(X*scale,'rX',i);
+          Grf.SetVal(Y*scale,'rY',i);
+        }
+      }
+    }  
+  }
+}
+Rebuild(2);
+
+for (el = elements.First(); el; el = elements.Next()){
+  
+  Grfcon = el.GetChildren(1, '*.IntGrfcon');
+
+  name = el:sSymNam;
+  result = mbscmp('d_lin', name);
+  result1 = mbscmp('d_pvsys', name);
+  result2 = mbscmp('d_couple', name);
+  
+  X_val = el:rCenterX;
+  Y_val = el:rCenterY;
+  
+  if ({result=0}.or.{result1=0}.or.{result2=0}){
+    for (Grf = Grfcon.First(); Grf; Grf = Grfcon.Next()){
+      Grf.GetSize('rX', num);
+      for (i=0; i<num; i=i+1){
+        Grf.GetVal(X,'rX',i);
+        Grf.GetVal(Y,'rY',i);
+        if ({X <> -1.0}.and.{Y <> -1.0}){
+          error_x = abs((X-X_val)/X_val);
+          error_y = abs((Y-Y_val)/Y_val);
+          if ({error_x>0.05}.or.{error_y>0.05}){
+            Grf.SetVal(-1.0,'rX',i);
+            Grf.SetVal(-1.0,'rY',i);
+          }
+        }         
+      }
+    }  
+  }
+}
+Rebuild(2);
